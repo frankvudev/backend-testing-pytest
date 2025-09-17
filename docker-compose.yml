@@ -1,34 +1,85 @@
+version: "3.9"
+
 services:
-  db:
+  db-dev:
     image: mysql:latest
-    container_name: wordpress-db
+    container_name: wordpress-db-dev
     restart: always
     ports:
-      - "33060:3306"
+      - "3307:3306"
+      - "33062:33060"
     environment:
       MYSQL_DATABASE: wordpress
       MYSQL_USER: wpuser
       MYSQL_PASSWORD: wppass
       MYSQL_ROOT_PASSWORD: viking
     volumes:
-      - db_data:/var/lib/mysql
+      - db_dev_data:/var/lib/mysql
+  
+  db-test:
+    image: mysql:latest
+    container_name: wordpress-db-test
+    restart: always
+    ports:
+      - "3308:3306"
+      - "33063:33060"
+    environment:
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wpuser
+      MYSQL_PASSWORD: wppass
+      MYSQL_ROOT_PASSWORD: viking
+    volumes:
+      - db_test_data:/var/lib/mysql
 
-  wordpress:
+  wordpress-dev:
     image: wordpress:latest
-    container_name: wordpress
+    container_name: wordpress-dev
     restart: always
     ports:
       - "8080:80"
     environment:
-      WORDPRESS_DB_HOST: db:3306
+      WORDPRESS_DB_HOST: db-dev:3306   # ✅ fixed
       WORDPRESS_DB_USER: wpuser
       WORDPRESS_DB_PASSWORD: wppass
       WORDPRESS_DB_NAME: wordpress
     volumes:
-      - wordpress_data:/var/www/html
+      - wordpress_dev_data:/var/www/html
     depends_on:
-      - db
+      - db-dev
+
+  wordpress-test:
+    image: wordpress:latest
+    container_name: wordpress-test
+    restart: always
+    ports:
+      - "8090:80"
+    environment:
+      WORDPRESS_DB_HOST: db-test:3306   # ✅ fixed
+      WORDPRESS_DB_USER: wpuser
+      WORDPRESS_DB_PASSWORD: wppass
+      WORDPRESS_DB_NAME: wordpress
+    volumes:
+      - wordpress_test_data:/var/www/html
+    depends_on:
+      - db-test
 
 volumes:
-  db_data:
-  wordpress_data:
+  db_dev_data:
+  db_test_data:
+  wordpress_dev_data:
+  wordpress_test_data:
+
+#services:
+#  api-tests:
+#    build: .
+#    environment:
+#      ENV: dev
+#      DEV_TOKEN: your_dev_token
+#      STAGING_TOKEN: your_staging_token
+#      PROD_TOKEN: your_prod_token
+#    volumes:
+#      - ./reports:/app/reports
+#    command: >
+#      pytest -n 4 --reruns 2 --reruns-delay 5
+#      --alluredir=reports/allure/$ENV
+#      --html=reports/html/$ENV/report.html
